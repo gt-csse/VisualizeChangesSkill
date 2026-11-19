@@ -1,0 +1,298 @@
+---
+name: change-visualization
+description: Produce before/after visualizations of a branch's changes for a pull request description — a side-by-side video of user-experience changes (web, CLI/TUI, desktop GUI) and before/after diagrams of structural changes — delivered as a local asset folder plus a ready-to-paste PR markdown snippet. Use when the user asks to visualize, demo, record, screenshot, or diagram a change, show before and after, or create visuals for a PR.
+metadata:
+    version: 0.1.0
+---
+
+# Change Visualization
+
+Show reviewers what a change does: a video for anything a user sees, diagrams for everything else. Output is a local folder of assets and a platform-agnostic PR markdown snippet; the user attaches the assets to the PR by hand.
+
+## Preconditions
+
+Stop and report if any fail.
+
+- Inside a git work tree.
+- No rebase/merge/cherry-pick in progress (`.git/rebase-merge`, `.git/rebase-apply`, `.git/MERGE_HEAD` absent).
+- Not a detached HEAD.
+
+## Step 1 — Establish the change set
+
+The change set covers everything from the merge-base with the base ref through the working tree, uncommitted changes included.
+
+The base ref is an optional argument (branch, tag, or SHA). Stacked branches use it to exclude changes that belong to the parent branch. When it is omitted, the base ref is mainline, which matches the range `prepare-pr` uses.
+
+```bash
+git remote show origin | grep 'HEAD branch'   # mainline, when no base ref is given
+git merge-base HEAD <base-ref>                # <base>
+git diff --stat <base>                        # committed + uncommitted vs base
+git diff <base>
+git status --porcelain                        # untracked files are part of "after"
+```
+
+Determine mainline from `origin`'s HEAD, falling back to whichever of `main` or `master` exists locally. If a provided base ref does not resolve, stop and report. If the diff is empty, report that and stop.
+
+"Before" is `<base>`. "After" is the current working tree.
+
+## Step 2 — Classify the changes
+
+Sort every changed area into one or both buckets:
+
+**User-visible (video).** Identify the surface for each one:
+
+| Surface | Signals | Recorder |
+| --- | --- | --- |
+| Web UI | templates, components, CSS, routes, client JS/TS | Playwright |
+| CLI / TUI | argument parsing, help text, console output, prompts, rendering | VHS |
+| Desktop GUI | windowing/widget toolkits, resource/layout files | ffmpeg screen capture |
+| API / library | public endpoints, public signatures, return shapes | No video; output transcript diff |
+
+**Structural (diagram).** Choose the diagram type from what changed:
+
+| Change | Mermaid diagram |
+| --- | --- |
+| Modules, packages, dependencies between them | `flowchart` (component/dependency) |
+| Classes, interfaces, inheritance, composition | `classDiagram` |
+| Call order, request handling, message passing | `sequenceDiagram` |
+| Data pipelines, control flow, branching logic | `flowchart` |
+| Schemas, models, persisted entities | `erDiagram` |
+| States and transitions | `stateDiagram-v2` |
+| Build, CI, deployment topology | `flowchart` |
+
+Generate at least one diagram for every change set. Assess each diagram's usefulness and flag it as **low value** when any of these applies:
+
+- The before and after diagrams would be identical or differ by one trivial node or edge.
+- The change is confined to function bodies, formatting, comments, renames, docs, tests, or dependency version bumps.
+- The relevant structure exceeds ~30 nodes and cannot be scoped down without losing the point.
+- The video already conveys the change completely.
+
+Low-value diagrams are still generated. Step 9 records why each was flagged.
+
+## Step 3 — Plan and confirm
+
+Present the plan and wait for approval:
+
+- The change set summary (base SHA, files changed, uncommitted included).
+- For each user-visible surface, a proposed **scenario**: a numbered list of concrete user steps that exercises the changed behavior and runs identically against before and after. Derive it from the diff, tests, docs, and route/command definitions. Prefer existing e2e tests or fixtures as a starting point.
+- The seed data, test accounts, and environment each scenario will use (see Step 9).
+- The theme(s) to record. Record the default theme only, unless the change specifically targets particular themes or the differences between them (theme tokens, `prefers-color-scheme` rules, theme-specific assets). In that case, run each scenario once per affected theme.
+- The diagram list, with type, scope, and any low-value flag with its reason.
+- Surfaces that cannot be recorded and why.
+
+The user may edit scenarios. Do not record until they approve.
+
+## Step 4 — Prepare the "before" checkout
+
+Create a detached, temporary worktree at `<base>` outside the repository, in the agent's scratch directory if one exists, otherwise the OS temp directory:
+
+```bash
+git worktree add --detach <temp-path> <base>
+```
+
+Run project setup there using the setup documented in `CLAUDE.md`, `CONTRIBUTING.md`, or `DEVELOPMENT.md`, falling back to the marker-file table in the `create-worktree` skill (step 5). Never record "before" by stashing or checking out in the user's working tree.
+
+When the before and after apps run at the same time, give them distinct ports, databases, and data directories.
+
+If the "before" build or launch fails, report the output, skip video for the affected surfaces, and continue with diagrams.
+
+## Step 5 — Resolve tooling
+
+Prefer ephemeral runners. Stop and report only when every option for a required tool fails.
+
+| Tool | Resolution order |
+| --- | --- |
+| Playwright | project dependency → `npx -y playwright` (run `npx -y playwright install chromium` first) |
+| VHS | `vhs` on `PATH` → `docker run --rm -v <dir>:/vhs ghcr.io/charmbracelet/vhs <tape>` |
+| ffmpeg | `ffmpeg` on `PATH` → `uvx --from static-ffmpeg static_ffmpeg` |
+| Mermaid CLI | `npx -y @mermaid-js/mermaid-cli` (`mmdc`) |
+| pixelmatch | `npx -y pixelmatch` |
+
+## Step 6 — Record
+
+Write **one** scenario script per surface, parameterized by target (URL, working directory, executable path). Run it unchanged against before and after. Identical inputs make the side-by-side comparison meaningful.
+
+Rules for every recording:
+
+- Fixed viewport/terminal size: 1280×720 for web and desktop, 100×30 for terminals.
+- Deterministic data: seeded fixtures, fixed clock/locale/timezone where the app allows, animations disabled when they are not the subject of the change.
+- Pause ~1 s after each scenario step so viewers can follow.
+- Make interactions visible: a cursor, a click indicator, and the keys pressed. Headless and automated recordings otherwise show the UI changing with no visible cause.
+- Each recording stays under ~30 s. Split longer flows into multiple scenarios.
+
+### Web UI — Playwright
+
+Use a browser context with `recordVideo: { dir, size: { width: 1280, height: 720 } }` and a matching viewport. Close the context to flush the video. Prefer role/text locators so the same script survives markup changes between before and after. When a step fails on one side because the UI changed, branch explicitly in the script and keep the user-visible intent of the step the same on both sides.
+
+Playwright videos do not show the mouse. Register a `page.addInitScript` overlay that:
+
+- Draws a cursor dot that follows `mousemove`.
+- Shows an expanding ring on `mousedown`.
+- Shows a fading badge with the key or chord on `keydown`. Mask password fields as `•••`.
+
+Give the overlay `pointer-events: none` and the maximum `z-index`. Before each click, call `hover()` on the target and pause briefly so the cursor visibly travels to it.
+
+After each scenario step, take a viewport screenshot (`<step>-before.png` / `<step>-after.png`) for the visual diffs in Step 7. Hide the overlay while taking each screenshot.
+
+### CLI / TUI — VHS
+
+Write a `.tape` with `Set Width`, `Set Height`, `Set FontSize`, `Set TypingSpeed`, and `Output <name>.mp4`. Use `Sleep` between commands. Generate the before and after tapes from one template, changing only the working directory or executable path.
+
+### Desktop GUI — ffmpeg
+
+Capture a fixed region or window (`gdigrab -i title=<window>` on Windows, `avfoundation` on macOS, `x11grab` on Linux) while UI automation drives the app (pywinauto, AppleScript, xdotool). Capture the cursor (`-draw_mouse 1` for `gdigrab`, `-capture_cursor 1 -capture_mouse_clicks 1` for `avfoundation`, `-draw_mouse 1` for `x11grab`). Have the automation move the pointer to each target and pause before clicking. If automation is impractical, tell the user the capture is running and have them perform the approved scenario manually, once per side.
+
+### API / library — transcript
+
+Run the same requests or calls against before and after, capture normalized output (sorted keys, stripped timestamps/IDs), and render a unified diff for the snippet. Do not produce a video.
+
+## Step 7 — Compose videos and visual diffs
+
+### Side-by-side video
+
+For each surface, combine before (left) and after (right) into one video:
+
+```bash
+ffmpeg -i before.mp4 -i after.mp4 -filter_complex \
+  "[0:v]scale=-2:720,tpad=stop_mode=clone:stop_duration=<pad0>,drawtext=text='Before':x=20:y=20:fontsize=36:fontcolor=white:box=1:boxcolor=black@0.6[l]; \
+   [1:v]scale=-2:720,tpad=stop_mode=clone:stop_duration=<pad1>,drawtext=text='After':x=20:y=20:fontsize=36:fontcolor=white:box=1:boxcolor=black@0.6[r]; \
+   [l][r]hstack=inputs=2" \
+  -c:v libx264 -pix_fmt yuv420p -crf 28 -movflags +faststart -an <surface>-before-after.mp4
+```
+
+- Pad the shorter side with its last frame (`tpad`) so both end together.
+- If `drawtext` fails (no font configuration, common on Windows), add `fontfile=<path to a system TTF>` or omit the labels and caption the video in the snippet instead.
+- Keep each MP4 **under 10 MB**, the smallest common PR attachment limit. If it is larger, raise `-crf`, lower the frame rate (`-r 15`), or scale to 540p, in that order.
+- Also produce a GIF (`fps=10,scale=1280:-1` with `palettegen`/`paletteuse`) for platforms that do not inline video. Discard the GIF if it cannot be brought under 10 MB, and say so.
+
+### Web UI visual diffs
+
+For each scenario step, diff the before and after screenshots:
+
+```bash
+npx -y pixelmatch <step>-before.png <step>-after.png <step>-diff.png 0.1
+```
+
+The output image shows the after state faded, with changed pixels in red. This makes small layout, spacing, and styling changes visible when they are easy to miss in the video.
+
+- Keep a diff only when changed pixels exceed ~0.1% of the image. Discard the rest.
+- When nearly every pixel differs (a layout shift moved everything), the diff is noise. Discard it and note the shift in the snippet.
+- pixelmatch requires identical dimensions, which the fixed viewport guarantees.
+
+## Step 8 — Generate diagrams
+
+For each planned diagram, write `<name>-before.mmd` and `<name>-after.mmd`.
+
+- **Stable layout.** Use the same node IDs, declaration order, and direction in both files so the two render with comparable layouts. Removed elements stay in "before" only. Added elements appear in "after" only.
+- **Change styling** (after diagram; mirror `removed` styling in the before diagram):
+
+  ```
+  classDef added fill:#d3f9d8,stroke:#2b8a3e,color:#000
+  classDef modified fill:#fff3bf,stroke:#e67700,color:#000
+  classDef removed fill:#ffe3e3,stroke:#c92a2a,color:#000,stroke-dasharray:5 5
+  ```
+
+  Apply with `class <id> added`. In diagram types without `classDef` support (e.g. `sequenceDiagram`), use `rect rgb(...)` blocks or note annotations. Use explicit text colors so diagrams stay legible on dark themes.
+- **Scope.** Include only the changed elements and their direct neighbors. Aim for ≤ 20 nodes per diagram. Split rather than shrink.
+- **Legend.** Include a one-line legend in the snippet, not inside the diagram.
+
+Render each file to SVG and PNG:
+
+```bash
+npx -y @mermaid-js/mermaid-cli -i <name>-after.mmd -o <name>-after.svg -b white
+npx -y @mermaid-js/mermaid-cli -i <name>-after.mmd -o <name>-after.png -b white -s 2
+```
+
+A render failure means the Mermaid is invalid. Fix the source and do not drop the diagram. View each rendered PNG to confirm the labels are legible and the before/after layouts are comparable.
+
+## Step 9 — Sensitive data
+
+Recordings are published to the PR, so:
+
+- Record only with seed/fixture data and test accounts. Never use real credentials, production endpoints, or personal data. If the app requires real secrets to run, stop and ask.
+- Keep environment variables, tokens, home-directory paths, and hostnames out of terminal recordings (set a neutral prompt, e.g. `PS1='$ '`).
+- After composing, extract review frames (`ffmpeg -i <video> -vf fps=1 frames/%03d.png`), inspect them, and list anything questionable.
+- **Require explicit user approval of the videos before writing the snippet.** Re-record on request.
+
+## Step 10 — Assemble the output
+
+Write everything to one folder in the agent's scratch directory (or OS temp), named `change-visualization_<slug>` with `<slug>` as defined in `prepare-pr`:
+
+```
+change-visualization_<slug>/
+  pr-snippet.md
+  videos/   <surface>-before-after.mp4, .gif, plus raw before/after recordings
+  visual-diffs/ <surface>/<step>-diff.png
+  diagrams/ <name>-{before,after}.{mmd,svg,png}
+  transcripts/ <surface>.diff
+```
+
+`pr-snippet.md` is platform-agnostic:
+
+````markdown
+## Before / After
+
+### <Surface>: <one-line description of the visible change>
+<!-- Attach videos/<surface>-before-after.mp4 here (GIF fallback: videos/<surface>-before-after.gif) -->
+
+<details><summary>Visual diffs (changed pixels in red)</summary>
+
+**<step description>**
+![diff](visual-diffs/<surface>/<step>-diff.png)
+</details>
+
+### <Diagram title>
+<one sentence on what changed structurally>
+
+**Before**
+```mermaid
+<before diagram source>
+```
+
+**After**
+```mermaid
+<after diagram source>
+```
+
+<details><summary>Rendered images (for platforms without Mermaid)</summary>
+
+| Before | After |
+| --- | --- |
+| ![before](diagrams/<name>-before.png) | ![after](diagrams/<name>-after.png) |
+</details>
+
+Legend: 🟩 added · 🟨 modified · 🟥 removed (dashed)
+````
+
+- On platforms that render Mermaid, the user can delete the rendered-images block. On platforms that do not, delete the Mermaid blocks and replace the image paths with uploaded attachment URLs.
+- Place low-value diagrams in a trailing `<details><summary>Additional diagrams (low value)</summary>` block, not the main body.
+- Do not commit or push anything.
+
+## Step 11 — Clean up
+
+Stop every process started for recording. Remove the temporary worktree:
+
+```bash
+git worktree remove --force <temp-path>
+git worktree prune
+```
+
+## Step 12 — Report
+
+State:
+
+- The output folder path and `pr-snippet.md` path.
+- The base ref used and the resolved `<base>` SHA.
+- Each video produced, its duration and size, whether a GIF fallback exists, and which themes were recorded.
+- Each visual diff kept, and steps whose diffs were discarded as layout-shift noise.
+- Each diagram produced. List every **low-value** diagram separately with the reason, so the user can drop it.
+- Surfaces that were not recorded and why.
+- The manual step that remains: drag the videos, visual diffs, and PNGs (if needed) into the PR editor and replace the placeholders.
+
+## Failure handling
+
+- **Before or after fails to build or launch.** Report the output, skip video for that surface, and continue with diagrams.
+- **Scenario diverges between sides** (a step is impossible on one side). This is often the change itself. Show the divergence rather than forcing parity, and note it in the snippet.
+- **Nondeterministic recordings** (flaky timing, network). Re-run once. If the problem persists, report it and ask whether to stub the source of nondeterminism.
+- **Tooling unavailable after every fallback.** Produce whatever is possible (diagrams need only Mermaid CLI) and list what was skipped.
+- **Worktree removal fails** (locked files on Windows). Stop the remaining processes, retry, and report the path if it still fails.
