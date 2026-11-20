@@ -203,7 +203,7 @@ npx -y @mermaid-js/mermaid-cli -i <name>-after.mmd -o <name>-after.svg -b white
 npx -y @mermaid-js/mermaid-cli -i <name>-after.mmd -o <name>-after.png -b white -s 2
 ```
 
-A render failure means the Mermaid is invalid. Fix the source and do not drop the diagram. View each rendered PNG to confirm the labels are legible and the before/after layouts are comparable.
+A render failure means the Mermaid is invalid. Fix the source and do not drop the diagram. View each rendered PNG to confirm the labels are legible and the before/after layouts are comparable, and that no diagram is so wide that the page shrinks its labels to unreadable. A `LR` diagram with more than about 5 nodes in a row is usually too wide; switch it to `TD` or shorten the labels.
 
 ## Step 9 — Sensitive data
 
@@ -265,10 +265,16 @@ Legend: 🟩 added · 🟨 modified · 🟥 removed (dashed)
 ````
 
 - On platforms that render Mermaid, the user can delete the rendered-images block. On platforms that do not, delete the Mermaid blocks and replace the image paths with uploaded attachment URLs.
-- Place low-value diagrams in a trailing `<details><summary>Additional diagrams (low value)</summary>` block, not the main body.
+- Place low-value diagrams in a trailing `<details><summary>Additional diagrams (low value)</summary>` block, not the main body. Inside `<details>`, use **only the rendered PNGs**, never ```` ```mermaid ```` blocks. Some renderers lay out a Mermaid diagram while its section is collapsed, when its text measures as zero, and produce an empty 16×16 SVG that stays broken after the section is opened. Put the `.mmd` source in the output folder for anyone who wants it.
 - Do not commit or push anything.
 
-## Step 11 — Clean up
+## Step 11 - Verify the rendered snippet
+
+Render `pr-snippet.md` to HTML (GitHub markdown CSS plus Mermaid) and load it in headless Chrome. Expand every `<details>`, then check that each Mermaid SVG's `viewBox` and on-screen size are non-trivial (larger than 16×16) and roughly match its PNG. Take a screenshot of the full page, view it, and fix any problem before reporting. When a preview page renders Mermaid itself, render a diagram inside `<details>` only on the section's `toggle` event, not on page load.
+
+To get a browser for this, reuse the Chrome that the Mermaid CLI already downloaded (`~/.cache/puppeteer/chrome/...`) through Playwright's `executablePath` before downloading Playwright's own Chromium.
+
+## Step 12 — Clean up
 
 Stop every process started for recording. Remove the temporary worktree:
 
@@ -277,7 +283,7 @@ git worktree remove --force <temp-path>
 git worktree prune
 ```
 
-## Step 12 — Report
+## Step 13 — Report
 
 State:
 
