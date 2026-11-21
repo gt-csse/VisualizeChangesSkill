@@ -2,7 +2,7 @@
 name: change-visualization
 description: Produce before/after visualizations of a branch's changes for a pull request description — a side-by-side video of user-experience changes (web, CLI/TUI, desktop GUI) and before/after diagrams of structural changes — delivered as a local asset folder plus a ready-to-paste PR markdown snippet. Use when the user asks to visualize, demo, record, screenshot, or diagram a change, show before and after, or create visuals for a PR.
 metadata:
-    version: 0.1.0
+  version: '0.1.0'
 ---
 
 # Change Visualization
@@ -104,9 +104,17 @@ Prefer ephemeral runners. Stop and report only when every option for a required 
 | --- | --- |
 | Playwright | project dependency → `npx -y playwright` (run `npx -y playwright install chromium` first) |
 | VHS | `vhs` on `PATH` → `docker run --rm -v <dir>:/vhs ghcr.io/charmbracelet/vhs <tape>` |
-| ffmpeg | `ffmpeg` on `PATH` → `uvx --from static-ffmpeg static_ffmpeg` |
+| ffmpeg | `ffmpeg` on `PATH` and `ffmpeg -filters \| grep drawtext` → `uvx --from static-ffmpeg static_ffmpeg` |
 | Mermaid CLI | `npx -y @mermaid-js/mermaid-cli` (`mmdc`) |
 | pixelmatch | `npx -y pixelmatch` |
+
+Resolve ffmpeg once, before recording, and call it the same way everywhere. If `ffmpeg -hide_banner -filters | grep -q drawtext` fails, define a shell function and use it for every ffmpeg call:
+
+```bash
+FF() { uvx --from static-ffmpeg static_ffmpeg "$@"; }
+```
+
+Never store a multi-word command in a string variable (`FF="uvx …"; $FF …`). zsh does not word-split unquoted variables, so it runs a single command named `uvx --from …` and fails.
 
 ## Step 6 — Record
 
@@ -136,7 +144,11 @@ After each scenario step, take a viewport screenshot (`<step>-before.png` / `<st
 
 ### CLI / TUI — VHS
 
-Write a `.tape` with `Set Width`, `Set Height`, `Set FontSize`, `Set TypingSpeed`, and `Output <name>.mp4`. Use `Sleep` between commands. Generate the before and after tapes from one template, changing only the working directory or executable path.
+Write a `.tape` with `Set Width`, `Set Height`, `Set FontSize`, `Set TypingSpeed`, and `Output "<name>.mp4"`. Use `Sleep` between commands. Generate the before and after tapes from one template, changing only the working directory or executable path.
+
+Give `Output` a relative path and run `vhs` from the directory that should receive the video. VHS's parser rejects an absolute path such as `/private/tmp/...`.
+
+Avoid keypresses that must land at a specific app state (e.g. "turn when the snake reaches x"). Startup time varies between runs, so the before and after sides drift apart. Drive state changes with a deterministic launcher (fixed seeds or patched inputs), and send keypresses only at timing-insensitive moments.
 
 ### Desktop GUI — ffmpeg
 
@@ -150,18 +162,26 @@ Run the same requests or calls against before and after, capture normalized outp
 
 ### Side-by-side video
 
-For each surface, combine before (left) and after (right) into one video:
+For each surface, combine before (left) and after (right) into one video. Write the commands to `compose.sh` and run it with `bash compose.sh`:
 
 ```bash
-ffmpeg -i before.mp4 -i after.mp4 -filter_complex \
-  "[0:v]scale=-2:720,tpad=stop_mode=clone:stop_duration=<pad0>,drawtext=text='Before':x=20:y=20:fontsize=36:fontcolor=white:box=1:boxcolor=black@0.6[l]; \
-   [1:v]scale=-2:720,tpad=stop_mode=clone:stop_duration=<pad1>,drawtext=text='After':x=20:y=20:fontsize=36:fontcolor=white:box=1:boxcolor=black@0.6[r]; \
-   [l][r]hstack=inputs=2" \
+#!/usr/bin/env bash
+set -euo pipefail
+cat > sbs.filter <<'EOF'
+[0:v]scale=-2:720,tpad=stop_mode=clone:stop_duration=<pad0>,pad=iw:ih+56:0:56,drawtext=text='Before':x=20:y=10:fontsize=36:fontcolor=white[l];
+[1:v]scale=-2:720,tpad=stop_mode=clone:stop_duration=<pad1>,pad=iw:ih+56:0:56,drawtext=text='After':x=20:y=10:fontsize=36:fontcolor=white[r];
+[l][r]hstack=inputs=2
+EOF
+ffmpeg -i before.mp4 -i after.mp4 -/filter_complex sbs.filter \
   -c:v libx264 -pix_fmt yuv420p -crf 28 -movflags +faststart -an <surface>-before-after.mp4
 ```
 
+- **Run composition under bash, not the interactive shell.** The agent's shell is often the user's zsh. zsh rewrites `$VAR:t…` as a path modifier (also `:h`, `:r`, `:e`, `:a`), so `fontfile=$F:text=…` silently becomes `fontfile=<basename>ext=…`. It also reads `$VAR[l]` as an array subscript, treats unquoted `[0:v]` as a glob ("no matches found"), and does not word-split `$CMD`. In any shell, write `${VAR}` with braces.
+- **Filter graph in a file.** Write it through a quoted heredoc (`<<'EOF'`) with no shell variables in it. Hard-code paths, or fill `<placeholders>` afterwards with `sed`. Pass it with `-/filter_complex <file>` (ffmpeg ≥ 7). `-filter_complex_script` was removed in ffmpeg 8; use it only on ffmpeg older than 7 (`ffmpeg -version`).
+- **drawtext escaping.** Inside `text='…'`, spaces and parentheses need no escaping. Escape `:` and `,` as `\:` and `\,`. Write Windows font paths as `C\:/Windows/Fonts/<font>.ttf`.
+- **Labels in a header strip.** Pad a 56 px strip above each side (`pad=iw:ih+56:0:56`) and draw "Before"/"After" there. A label drawn over the top-left corner hides the typed command in terminal recordings.
 - Pad the shorter side with its last frame (`tpad`) so both end together.
-- If `drawtext` fails (no font configuration, common on Windows), add `fontfile=<path to a system TTF>` or omit the labels and caption the video in the snippet instead.
+- If `drawtext` fails (no font configuration, common on Windows and macOS), add `fontfile=<path to a system font>` (e.g. `/System/Library/Fonts/Menlo.ttc` on macOS) or omit the labels and caption the video in the snippet instead.
 - Keep each MP4 **under 10 MB**, the smallest common PR attachment limit. If it is larger, raise `-crf`, lower the frame rate (`-r 15`), or scale to 540p, in that order.
 - Also produce a GIF (`fps=10,scale=1280:-1` with `palettegen`/`paletteuse`) for platforms that do not inline video. Discard the GIF if it cannot be brought under 10 MB, and say so.
 
