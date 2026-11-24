@@ -30,4 +30,4 @@ It will leave no changes on the work tree, and nothing is committed or pushed.  
 
 ## Examples
 
-See PRs in [DiagramSkillSample_snake](https://github.com/gt-csse/DiagramSkillsSample_snake) for PRs generated with this skill.
+See PRs in [DiagramSkillSample_snake](https://github.com/gt-csse/DiagramSkillSample_snake) for PRs generated with this skill.
