@@ -22,8 +22,12 @@ A folder in the scratch/temp directory containing:
 
 It will leave no changes on the work tree, and nothing is committed or pushed.  Drag the videos and images into the PR editor to replace the placeholders in the snippet.
 
-## Requirements
+## Prerequisites
 
 - Node.js (`npx`) for Playwright, Mermaid CLI, and pixelmatch
 - For terminal apps: [VHS](https://github.com/charmbracelet/vhs) or Docker
 - `ffmpeg` with `drawtext`, or `uvx` (it falls back to `static-ffmpeg`)
+
+## Examples
+
+See PRs in [DiagramSkillSample_snake](https://github.com/gt-csse/DiagramSkillsSample_snake) for PRs generated with this skill.
