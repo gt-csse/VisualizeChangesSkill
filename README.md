@@ -4,9 +4,9 @@ A skill to help creating various diagrams / UI videos to show the user-facing ch
 
 ## Getting started
 
-From Claude's "Customize" screen, upload [SKILL.md](./SKILL.md) in the "Skills" tab with the "Add" button.  It will appear as the `change-visualization` skill.
+From Claude's "Customize" screen, upload [SKILL.md](./SKILL.md) in the "Skills" tab with the "Add" button.  It will appear as the `visualize-changes` skill.
 
-In Claude Code, go to the work tree from which you want to create a PR.  The changes may be uncommitted, or committed to a topic branch.  Invoke `/change-visualization`.  It compares your work against the default branch (if your PR is based on another branch, pass it as an argument, e.g. `/change-visualization my-parent-branch`), proposes a plan, and after your approval records a side-by-side before/after video that highlights the change.  You can prompt further to tailor the video to the point of the changes.
+In Claude Code, go to the work tree from which you want to create a PR.  The changes may be uncommitted, or committed to a topic branch.  Invoke `/visualize-changes`.  It compares your work against the default branch (if your PR is based on another branch, pass it as an argument, e.g. `/visualize-changes my-parent-branch`), proposes a plan, and after your approval records a side-by-side before/after video that highlights the change.  You can prompt further to tailor the video to the point of the changes.
 
 Along with the video, it creates diagrams showing changes in dependencies, class hierarchies, call order, control flow, schemas, state transitions, and build/deployment topology.  The diagrams are Mermaid, with added, modified, and removed parts color-coded.
 
