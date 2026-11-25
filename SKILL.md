@@ -1,5 +1,5 @@
 ---
-name: change-visualization
+name: visualize-changes
 description: Produce before/after visualizations of a branch's changes for a pull request description — a side-by-side video of user-experience changes (web, CLI/TUI, desktop GUI) and before/after diagrams of structural changes — delivered as a local asset folder plus a ready-to-paste PR markdown snippet. Use when the user asks to visualize, demo, record, screenshot, or diagram a change, show before and after, or create visuals for a PR.
 metadata:
   version: '0.1.0'
