@@ -1,4 +1,4 @@
-# DiagramSkill
+# VisualizeChanges Skill
 
 A skill to help creating various diagrams / UI videos to show the user-facing changes in PR.  It will help reviewers to grasp the gist of changes quickly.
 
@@ -30,4 +30,4 @@ It will leave no changes on the work tree, and nothing is committed or pushed.  
 
 ## Examples
 
-See PRs in [DiagramSkillSample_snake](https://github.com/gt-csse/DiagramSkillSample_snake) for PRs generated with this skill.
+See PRs in [VisualizeChangesSkillSample_snake](https://github.com/gt-csse/VisualizeChangesSkillSample_snake) for PRs generated with this skill.
