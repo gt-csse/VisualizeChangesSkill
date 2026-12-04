@@ -12,12 +12,34 @@ KEYS = {
     ord("k"): "N", curses.KEY_UP: "N",
     ord("l"): "E", curses.KEY_RIGHT: "E",
 }
-SNAKE, FOOD, WALL, TEXT = 1, 2, 3, 4
+SNAKE, FOOD, WALL, TEXT, BURST = 1, 2, 3, 4, 5
+
+# Rings of the eating effect, as (dx, dy) offsets from where the food was.
+BURST_RINGS = [
+    {(-1, -1): "\\", (0, -1): "|", (1, -1): "/", (-1, 0): "-", (1, 0): "-",
+     (-1, 1): "/", (0, 1): "|", (1, 1): "\\"},
+    {(0, -2): "|", (0, 2): "|", (-2, 0): "-", (2, 0): "-",
+     (-2, -2): ".", (2, -2): ".", (-2, 2): ".", (2, 2): "."},
+    {(0, -3): ".", (0, 3): ".", (-3, 0): ".", (3, 0): "."},
+]
+BURST_STEP = 0.1
+BURST_LIFE = BURST_STEP * (2 * len(BURST_RINGS) - 1)
 
 
 def next_point(pt, d):
     dx, dy = DELTA[d]
     return pt[0] + dx, pt[1] + dy
+
+
+def burst_cells(center, age):
+    # Ring i is visible during phases i .. i+len-1, so rings appear from
+    # the center outward and then vanish in the same order.
+    phase = int(age / BURST_STEP)
+    cx, cy = center
+    return {(cx + dx, cy + dy): ch
+            for i, ring in enumerate(BURST_RINGS)
+            if i <= phase < i + len(BURST_RINGS)
+            for (dx, dy), ch in ring.items()}
 
 
 class Field:
@@ -64,6 +86,7 @@ def game(scr):
     curses.init_pair(FOOD, curses.COLOR_MAGENTA, curses.COLOR_BLACK)
     curses.init_pair(WALL, curses.COLOR_CYAN, curses.COLOR_BLUE)
     curses.init_pair(TEXT, curses.COLOR_WHITE, curses.COLOR_BLACK)
+    curses.init_pair(BURST, curses.COLOR_YELLOW, curses.COLOR_BLACK)
 
     rows, cols = scr.getmaxyx()
     if rows < 12 or cols < 30:
@@ -78,8 +101,26 @@ def game(scr):
         put(scr, pt, "*", SNAKE)
     food = new_food(field, body)
     score = 0
+    bursts = []  # (center, start time)
+    shown = {}   # burst cells currently on screen
+
+    def free(pt):
+        return not field.wall(pt) and pt not in body and pt != food
 
     while True:
+        now = time.monotonic()
+        bursts = [b for b in bursts if now - b[1] < BURST_LIFE]
+        want = {}
+        for center, t0 in bursts:
+            want.update(burst_cells(center, now - t0))
+        want = {pt: ch for pt, ch in want.items() if free(pt)}
+        for pt in shown.keys() - want.keys():
+            if free(pt):
+                put(scr, pt, " ", TEXT)
+        for pt, ch in want.items():
+            put(scr, pt, ch, BURST)
+        shown = want
+
         put(scr, body[0], "@", SNAKE)
         put(scr, food, "o", FOOD)
         scr.addstr(rows - 1, 5, f"S C O R E : {score:3d}", curses.color_pair(TEXT))
@@ -105,6 +146,7 @@ def game(scr):
         if head == food:
             score += 1
             food = new_food(field, body)
+            bursts.append((head, time.monotonic()))
         else:
             put(scr, body.pop(), " ", TEXT)
 
