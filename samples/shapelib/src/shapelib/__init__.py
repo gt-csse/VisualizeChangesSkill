@@ -7,14 +7,18 @@ Gauche's multimethods are mapped onto Python idioms:
 * ``write-object`` / ``object-equal?`` -> ``__str__`` / ``__eq__``
 """
 
-from .devices import Device, PSDevice
+from .devices import Device, PageDevice, PDFDevice, PNGDevice, PSDevice, SVGDevice
 from .geometry import Point2D, Vector2D
-from .sample import make_corners, shape_sample
+from .sample import build_sample, make_corners, shape_sample, show_sample
 from .shapes import PointShape, PolylineShape, Shape, ShapeRegistry, registry
 
 __all__ = [
     "Device",
     "PSDevice",
+    "PageDevice",
+    "SVGDevice",
+    "PNGDevice",
+    "PDFDevice",
     "Point2D",
     "Vector2D",
     "Shape",
@@ -22,6 +26,8 @@ __all__ = [
     "PolylineShape",
     "ShapeRegistry",
     "registry",
+    "build_sample",
     "make_corners",
     "shape_sample",
+    "show_sample",
 ]
