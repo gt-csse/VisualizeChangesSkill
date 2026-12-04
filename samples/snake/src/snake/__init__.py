@@ -13,6 +13,8 @@ KEYS = {
     ord("l"): "E", curses.KEY_RIGHT: "E",
 }
 SNAKE, FOOD, WALL, TEXT, BURST = 1, 2, 3, 4, 5
+# One more food stays on the board for every FOOD_STEP foods eaten.
+FOOD_STEP = 5
 
 # Rings of the eating effect, as (dx, dy) offsets from where the food was.
 BURST_RINGS = [
@@ -68,10 +70,10 @@ def new_snake(field):
             return d, [head, tail]
 
 
-def new_food(field, body):
+def new_food(field, body, foods):
     while True:
         pt = field.random_point()
-        if not field.wall(pt) and pt not in body:
+        if not field.wall(pt) and pt not in body and pt not in foods:
             return pt
 
 
@@ -99,13 +101,13 @@ def game(scr):
     d, body = new_snake(field)
     for pt in body[1:]:
         put(scr, pt, "*", SNAKE)
-    food = new_food(field, body)
+    foods = {new_food(field, body, set())}
     score = 0
     bursts = []  # (center, start time)
     shown = {}   # burst cells currently on screen
 
     def free(pt):
-        return not field.wall(pt) and pt not in body and pt != food
+        return not field.wall(pt) and pt not in body and pt not in foods
 
     while True:
         now = time.monotonic()
@@ -122,7 +124,8 @@ def game(scr):
         shown = want
 
         put(scr, body[0], "@", SNAKE)
-        put(scr, food, "o", FOOD)
+        for pt in foods:
+            put(scr, pt, "o", FOOD)
         scr.addstr(rows - 1, 5, f"S C O R E : {score:3d}", curses.color_pair(TEXT))
         scr.refresh()
         # Characters are taller than wide, so vertical moves wait longer
@@ -143,10 +146,12 @@ def game(scr):
         # and the vacated tail cell is erased unless we just ate.
         put(scr, body[0], "*", SNAKE)
         body.insert(0, head)
-        if head == food:
+        if head in foods:
+            foods.remove(head)
             score += 1
-            food = new_food(field, body)
             bursts.append((head, time.monotonic()))
+            while len(foods) < 1 + score // FOOD_STEP:
+                foods.add(new_food(field, body, foods))
         else:
             put(scr, body.pop(), " ", TEXT)
 
