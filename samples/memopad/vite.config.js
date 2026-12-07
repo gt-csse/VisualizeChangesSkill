@@ -8,6 +8,7 @@ export default defineConfig({
     proxy: { '/api': 'http://localhost:3001' },
   },
   test: {
+    include: ['test/**/*.test.js'], // e2e/ is for Playwright
     // Each test file gets a fresh in-memory database
     env: { MEMOPAD_DB: ':memory:' },
   },
