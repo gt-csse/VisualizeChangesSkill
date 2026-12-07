@@ -30,4 +30,4 @@ It will leave no changes on the work tree, and nothing is committed or pushed.  
 
 ## Examples
 
-See PRs in [VisualizeChangesSkillSample_snake](https://github.com/gt-csse/VisualizeChangesSkillSample_snake) for PRs generated with this skill.
+See sample PRs in this repository that incorporate videos and diagrams generated with this skill.
