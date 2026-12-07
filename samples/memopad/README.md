@@ -41,8 +41,20 @@ npm test
 
 Vitest runs unit tests for the title logic (`test/title.test.js`) and API tests
 with supertest (`test/api.test.js`). The tests use an in-memory database, so
-your `server/memos.db` is never touched. CI runs the same command on every pull
-request that changes this sample (`.github/workflows/memopad.yml` at the repo root).
+your `server/memos.db` is never touched.
+
+End-to-end tests drive the real app in a browser with Playwright (`e2e/`):
+
+```sh
+npx playwright install chromium   # first time only
+npm run test:e2e
+```
+
+This builds the app and starts it on port 3100 with an in-memory database, so it
+doesn't conflict with a running dev server or your saved memos.
+
+CI runs both suites on every pull request that changes this sample
+(`.github/workflows/memopad.yml` at the repo root).
 
 ## How it works
 
@@ -65,6 +77,7 @@ src/
   title.js        Memo title extraction and timestamp formatting
   pages/          MemoList, MemoShow, MemoEdit
 test/             Vitest unit and API tests
+e2e/              Playwright end-to-end tests
 ```
 
 Memos are stored in `server/memos.db`, which is created automatically on first run.
