@@ -47,4 +47,36 @@ describe('memo API', () => {
     const res = await request(app).put('/api/memos/9999').send({ body: 'x' });
     expect(res.status).toBe(404);
   });
+
+  it('records a diff for each change, newest first', async () => {
+    const { body: memo } = await request(app).post('/api/memos').send({ body: 'one\ntwo\n' });
+    await request(app).put(`/api/memos/${memo.id}`).send({ body: 'one\nTWO\n' });
+    await request(app).put(`/api/memos/${memo.id}`).send({ body: 'one\nTWO\nthree\n' });
+
+    const res = await request(app).get(`/api/memos/${memo.id}/history`);
+    expect(res.status).toBe(200);
+    expect(res.body).toHaveLength(3);
+    const [latest, middle, first] = res.body;
+    expect(latest.id > middle.id && middle.id > first.id).toBe(true);
+    expect(latest.created_at).toBeTruthy();
+    expect(latest.diff).toContain('+three');
+    expect(middle.diff).toContain('-two');
+    expect(middle.diff).toContain('+TWO');
+    expect(first.diff).toContain('+one');
+    expect(first.diff).not.toContain('Index:');
+  });
+
+  it('does not record a change when the body is unchanged', async () => {
+    const { body: memo } = await request(app).post('/api/memos').send({ body: 'same' });
+    await request(app).put(`/api/memos/${memo.id}`).send({ body: 'same' });
+    const res = await request(app).get(`/api/memos/${memo.id}/history`);
+    expect(res.body).toHaveLength(1);
+  });
+
+  it('returns 404 for the history of a missing or deleted memo', async () => {
+    expect((await request(app).get('/api/memos/9999/history')).status).toBe(404);
+    const { body: memo } = await request(app).post('/api/memos').send({ body: 'bye' });
+    await request(app).delete(`/api/memos/${memo.id}`);
+    expect((await request(app).get(`/api/memos/${memo.id}/history`)).status).toBe(404);
+  });
 });

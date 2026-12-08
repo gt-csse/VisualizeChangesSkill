@@ -12,6 +12,7 @@ async function request(method, url, body) {
 
 export const listMemos = () => request('GET', '/api/memos');
 export const getMemo = (id) => request('GET', `/api/memos/${id}`);
+export const getHistory = (id) => request('GET', `/api/memos/${id}/history`);
 export const createMemo = (body) => request('POST', '/api/memos', { body });
 export const updateMemo = (id, body) => request('PUT', `/api/memos/${id}`, { body });
 export const deleteMemo = (id) => request('DELETE', `/api/memos/${id}`);

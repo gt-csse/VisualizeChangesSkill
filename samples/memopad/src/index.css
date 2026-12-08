@@ -37,3 +37,32 @@ textarea {
   font-size: 0.95rem;
   padding: 0.75rem;
 }
+.history-title { font-size: 1.1rem; font-weight: 600; }
+.history-list { list-style: none; padding: 0; }
+.history-list li { border-bottom: 1px solid #eee; }
+.history-entry {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  border: none;
+  border-radius: 0;
+  background: none;
+  padding: 0.6rem 0.25rem;
+  text-align: left;
+}
+.history-entry:hover, .history-list li.open .history-entry { background: #f4f7fb; }
+.history-counts { font-family: ui-monospace, monospace; font-size: 0.85rem; }
+.add-count { color: #1a7f37; }
+.del-count { color: #b00; }
+.diff {
+  margin: 0 0 0.75rem;
+  padding: 0.5rem 0;
+  background: #fafafa;
+  border: 1px solid #eee;
+  font-size: 0.85rem;
+  overflow-x: auto;
+}
+.diff span { display: block; padding: 0 0.75rem; white-space: pre; }
+.diff .add { background: #e6ffec; }
+.diff .del { background: #ffebe9; }
+.diff .hunk { color: #0550ae; background: #f0f6ff; }

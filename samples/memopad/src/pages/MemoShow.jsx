@@ -26,6 +26,7 @@ export default function MemoShow() {
       <div className="toolbar">
         <button onClick={() => navigate('/')}>Back</button>
         <button onClick={() => navigate(`/memos/${id}/edit`)}>Edit</button>
+        <button onClick={() => navigate(`/memos/${id}/history`)}>History</button>
         <button className="danger" onClick={handleDelete}>Delete</button>
       </div>
       <p className="muted">Updated {formatTime(memo.updated_at)}</p>
