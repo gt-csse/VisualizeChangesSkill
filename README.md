@@ -20,7 +20,7 @@ A folder in the scratch/temp directory containing:
 - `diagrams/` — Mermaid sources plus rendered SVG/PNG
 - `transcripts/` — output diffs for APIs/libraries that have no UI
 
-It will leave no changes on the work tree, and nothing is committed or pushed.  Drag the videos and images into the PR editor to replace the placeholders in the snippet.
+It will leave no changes on the work tree, and nothing is committed or pushed.  If the repository has a PR template, it is placed at the top of `pr-snippet.md`. When it finishes, the skill offers next steps: preview the snippet in the browser, open the output folder, play the video, or create a draft PR. To attach assets yourself, edit `pr-snippet.md` and drag the referenced videos and images into the PR editor. To have the skill create the PR, you need [GitHub CLI](https://cli.github.com/) 2.99 or later. It uploads only the assets still referenced in your edited `pr-snippet.md`, and asks for confirmation before creating anything.
 
 ## Prerequisites
 

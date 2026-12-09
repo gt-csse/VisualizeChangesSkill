@@ -2,12 +2,12 @@
 name: visualize-changes
 description: Produce before/after visualizations of a branch's changes for a pull request description — a side-by-side video of user-experience changes (web, CLI/TUI, desktop GUI) and before/after diagrams of structural changes — delivered as a local asset folder plus a ready-to-paste PR markdown snippet. Use when the user asks to visualize, demo, record, screenshot, or diagram a change, show before and after, or create visuals for a PR.
 metadata:
-  version: '0.1.0'
+  version: '0.2.0'
 ---
 
 # Change Visualization
 
-Show reviewers what a change does: a video for anything a user sees, diagrams for everything else. Output is a local folder of assets and a platform-agnostic PR markdown snippet; the user attaches the assets to the PR by hand.
+Show reviewers what a change does: a video for anything a user sees, diagrams for everything else. Output is a local folder of assets and a platform-agnostic PR markdown snippet. The user attaches the assets to the PR by hand, or, on GitHub, has the skill create a draft PR with `gh`, which uploads the assets (see "Create the PR with `gh`").
 
 ## Preconditions
 
@@ -247,13 +247,29 @@ change-visualization_<slug>/
   transcripts/ <surface>.diff
 ```
 
-`pr-snippet.md` is platform-agnostic:
+### PR template
+
+If the repository has a PR template, write it verbatim at the top of `pr-snippet.md`, then a blank line, then the Before/After snippet. Users otherwise merge the two by hand. Look in the working tree (not `<base>`), matching file names case-insensitively, and use the first hit:
+
+1. `.github/pull_request_template.md`
+2. `pull_request_template.md` (repository root)
+3. `docs/pull_request_template.md`
+4. `.gitlab/merge_request_templates/Default.md`
+
+If none of these exist but `.github/PULL_REQUEST_TEMPLATE/` holds one or more templates, ask the user which one to use, or none. Keep the template's HTML comments and headings unchanged.
+
+### Snippet
+
+`pr-snippet.md` is platform-agnostic. Reference every asset by its path relative to the output folder, so the file previews locally and works unchanged with `gh pr create --attach`:
 
 ````markdown
 ## Before / After
 
 ### <Surface>: <one-line description of the visible change>
-<!-- Attach videos/<surface>-before-after.mp4 here (GIF fallback: videos/<surface>-before-after.gif) -->
+
+![](videos/<surface>-before-after.mp4)
+
+GIF fallback for platforms that do not play video: `videos/<surface>-before-after.gif`
 
 <details><summary>Visual diffs (changed pixels in red)</summary>
 
@@ -284,13 +300,14 @@ change-visualization_<slug>/
 Legend: 🟩 added · 🟨 modified · 🟥 removed (dashed)
 ````
 
-- On platforms that render Mermaid, the user can delete the rendered-images block. On platforms that do not, delete the Mermaid blocks and replace the image paths with uploaded attachment URLs.
+- Keep each video reference alone in its own paragraph. GitHub plays a video inline only then, and renders it as a plain link inside a sentence.
+- On platforms that render Mermaid (GitHub included), the user can delete the rendered-images block. On platforms that do not, delete the Mermaid blocks and replace the image paths with uploaded attachment URLs. When the skill creates the PR with `gh`, every local path still in the file is uploaded and rewritten automatically.
 - Place low-value diagrams in a trailing `<details><summary>Additional diagrams (low value)</summary>` block, not the main body. Inside `<details>`, use **only the rendered PNGs**, never ```` ```mermaid ```` blocks. Some renderers lay out a Mermaid diagram while its section is collapsed, when its text measures as zero, and produce an empty 16×16 SVG that stays broken after the section is opened. Put the `.mmd` source in the output folder for anyone who wants it.
-- Do not commit or push anything.
+- Do not commit or push anything, except a push the user explicitly approves in "Create the PR with `gh`".
 
 ## Step 11 - Verify the rendered snippet
 
-Render `pr-snippet.md` to HTML (GitHub markdown CSS plus Mermaid) and load it in headless Chrome. Expand every `<details>`, then check that each Mermaid SVG's `viewBox` and on-screen size are non-trivial (larger than 16×16) and roughly match its PNG. Take a screenshot of the full page, view it, and fix any problem before reporting. When a preview page renders Mermaid itself, render a diagram inside `<details>` only on the section's `toggle` event, not on page load.
+Render `pr-snippet.md` to HTML (GitHub markdown CSS plus Mermaid) and save it as `pr-snippet.html` in the output folder, so local asset paths resolve and Step 14 can reuse the renderer. Render a paragraph holding only a video reference (`![](….mp4)`) as `<video controls>`, as GitHub does. Load the page in headless Chrome. Expand every `<details>`, then check that each Mermaid SVG's `viewBox` and on-screen size are non-trivial (larger than 16×16) and roughly match its PNG. Take a screenshot of the full page, view it, and fix any problem before reporting. Expand the `<details>` sections only in the test browser, never in the saved `pr-snippet.html`. When a preview page renders Mermaid itself, render a diagram inside `<details>` only on the section's `toggle` event, not on page load.
 
 To get a browser for this, reuse the Chrome that the Mermaid CLI already downloaded (`~/.cache/puppeteer/chrome/...`) through Playwright's `executablePath` before downloading Playwright's own Chromium.
 
@@ -308,12 +325,56 @@ git worktree prune
 State:
 
 - The output folder path and `pr-snippet.md` path.
+- The PR template prepended to the snippet, if any.
 - The base ref used and the resolved `<base>` SHA.
 - Each video produced, its duration and size, whether a GIF fallback exists, and which themes were recorded.
 - Each visual diff kept, and steps whose diffs were discarded as layout-shift noise.
 - Each diagram produced. List every **low-value** diagram separately with the reason, so the user can drop it.
 - Surfaces that were not recorded and why.
-- The manual step that remains: drag the videos, visual diffs, and PNGs (if needed) into the PR editor and replace the placeholders.
+- What remains: the user may edit `pr-snippet.md` freely, including deleting sections, images, or videos. Then either drag the referenced assets into the PR editor by hand, or have the skill create the PR (Step 14).
+
+## Step 14 — What now
+
+Offer the next actions as a multiple-choice question, using the agent's multiple-choice tool if it has one, otherwise a numbered list. Leave out options that do not apply:
+
+1. **Preview the PR description in the browser.** Re-render the *current* `pr-snippet.md` to `pr-snippet.html` with the Step 11 renderer, because the user may have edited it. Then open it with the OS opener (`open` on macOS, `xdg-open` on Linux, `start ""` on Windows).
+2. **Open the output folder** in the OS file manager, with the same opener.
+3. **Play the before/after video.** Offer this only if a video was produced. Open it in the default player; if there are several, ask which one, or open all of them.
+4. **Create a draft PR on GitHub.** Offer this only when `origin` is a GitHub remote. Say that it creates the PR on the remote right away, and suggest editing `pr-snippet.md` first. Then follow "Create the PR with `gh`".
+5. **Talk about something else.** This is the free-text answer; tools that offer a free-text "Other" choice cover it already.
+
+After options 1–3, show the menu again. The user may also ask to create the PR later in the conversation, for example after editing the snippet. Follow the same flow then.
+
+## Create the PR with `gh`
+
+`gh pr create --attach <file>` (gh ≥ 2.99) uploads an image or video to GitHub. When the body also references that file by the same local path, gh rewrites the reference to the uploaded URL in place. **An attached file the body does not reference is appended to the end of the body.** So attach exactly the files that `pr-snippet.md` references at the moment of running, and nothing else. Assets the user removed from the snippet must not come back.
+
+1. **Preflight checks.** If any check fails, report how to fix it and create nothing.
+   - `gh --version` is 2.99 or later. If it is older, offer to create the PR without attachments, leaving any remaining local references for the user to attach by hand.
+   - `gh auth status` succeeds.
+   - `origin` is on GitHub.
+   - The branch has no PR yet (`gh pr view` fails). If one exists, offer to update its description with `gh pr edit --body-file pr-snippet.md --attach …` instead, under the same confirmation rules.
+2. **Branch state.**
+   - If `git status --porcelain` is not empty, say that the visualization included uncommitted changes the PR will not contain, and stop. This skill never commits.
+   - If the branch has no upstream or is ahead of it, show the exact `git push -u origin <branch>` command and run it only after explicit approval.
+3. **Collect attachments.** Read `pr-snippet.md` again now. Collect the targets of markdown image and link references and of `<img src>`/`<video src>` attributes. Skip fenced code blocks, HTML comments, absolute URLs, and anchors. Remove duplicates, since gh refuses to attach the same file twice. Every target must exist inside the output folder and be a supported type: PNG, JPEG, GIF, WebP, SVG, MP4, MOV, or WebM. If any target fails this check, report it and stop.
+4. **Build the command.** Take the title from the commit subject when there is one commit, or summarize the commits otherwise. Use the base ref's branch name as the base (mainline, or the base ref given for a stacked branch). Run the command from the output folder, so each `--attach` path matches the reference in the markdown exactly.  You also need `--repo` argument, as the folder is not managed by the git and `gh` command needs to know which repository it is concerning:
+
+   ```bash
+   cd <output-folder> && gh pr create --draft \
+     --repo <repository-path> \
+     --base <base-branch> --head <branch> --title "<title>" \
+     --body-file pr-snippet.md \
+     --attach videos/<surface>-before-after.mp4 --attach diagrams/<name>-after.png
+   ```
+
+5. **Confirm.** Show the title, base, head, draft status, each file to upload with its size, and the exact command. State the consequences plainly:
+   - The PR is created immediately and is visible to everyone who can see the repository.
+   - Uploaded files are hosted by GitHub and cannot easily be deleted.
+   - A draft does not request reviews, but it may start CI and notify repository watchers.
+
+   Run only after an explicit yes. The user may change the title, ask for a ready-for-review PR instead of a draft, or go back to edit the snippet first.
+6. **Report** the PR URL. If the command fails partway, report its output and check `gh pr view` before trying again. A blind retry can create a duplicate PR.
 
 ## Failure handling
 
