@@ -1,10 +1,10 @@
 #pragma once
 
-#include <vector>
+#include <string>
 
 #include "ast.h"
-#include "lexer.h"
 
-// Parses a complete expression from the token stream (which must end in Eof).
-// Throws TcError on a syntax error or trailing input.
-ExprPtr parse(const std::vector<Token>& tokens);
+// Lexes and parses a complete expression with the flex/bison-generated
+// scanner and parser (src/lexer.l, src/parser.y).
+// Throws TcError on a lexical or syntax error.
+ExprPtr parse(const std::string& src);

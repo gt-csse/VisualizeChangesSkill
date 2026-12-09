@@ -20,6 +20,7 @@ struct Expr {
     bool boolValue = false;   // BoolLit
     std::string text;         // NatLit digits, Var name, Fn parameter
     BinOp op = BinOp::Add;    // BinOp
+    bool parenthesized = false;  // written as ( expr ); used to reject a < b < c
     ExprPtr a, b, c;          // Fn: a=body; App: a=fn b=arg;
                               // BinOp: a=lhs b=rhs; If: a=cond b=then c=else
 };
