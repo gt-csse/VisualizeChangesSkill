@@ -48,7 +48,7 @@ endif()
 # --- Message catalogs ------------------------------------------------------
 # po/<lang>.po is compiled by msgfmt into <build>/locale/<lang>/LC_MESSAGES/tc.mo,
 # which tc finds next to its executable (override with TC_LOCALEDIR).
-set(TC_LANGUAGES ja)
+set(TC_LANGUAGES ja ko zh_CN)
 set(TC_MO_FILES)
 foreach(lang IN LISTS TC_LANGUAGES)
   set(po ${CMAKE_CURRENT_SOURCE_DIR}/po/${lang}.po)

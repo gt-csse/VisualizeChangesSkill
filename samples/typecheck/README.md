@@ -15,6 +15,8 @@ build/tc                                    # print help
 build/tc tests/cases/twice.stlc             # (Nat -> Nat) -> Nat -> Nat
 echo 'Fn x If x > 0 Then x - 1 Else 0' | build/tc -   # Nat -> Nat
 echo '1 + True' | LC_ALL=ja_JP.UTF-8 build/tc -       # error message in Japanese
+echo '1 + True' | LC_ALL=ko_KR.UTF-8 build/tc -       # ... in Korean
+echo '1 + True' | LC_ALL=zh_CN.UTF-8 build/tc -       # ... in Simplified Chinese
 ```
 
 ## language
@@ -38,11 +40,12 @@ For example, `Fn x x` gives `cannot determine type: 'a -> 'a`.
 ## messages
 
 The help text and all error messages go through gettext under the domain `tc`.
-The build runs `msgfmt` on `po/ja.po` and writes `build/locale/ja/LC_MESSAGES/tc.mo`.
+Translations exist for Japanese (`ja`), Korean (`ko`) and Simplified Chinese (`zh_CN`).
+The build runs `msgfmt` on each `po/<lang>.po` and writes `build/locale/<lang>/LC_MESSAGES/tc.mo`.
 `tc` looks for `locale/` next to its own executable. To use another directory, set `TC_LOCALEDIR`.
 
 After you change a message in the source, run `cmake --build build --target update-po`.
-It regenerates `po/tc.pot` with xgettext and merges the changes into `po/ja.po` with msgmerge.
+It regenerates `po/tc.pot` with xgettext and merges the changes into each `po/<lang>.po` with msgmerge.
 
 ## source layout
 
@@ -54,5 +57,6 @@ It regenerates `po/tc.pot` with xgettext and merges the changes into `po/ja.po` 
 - `src/types.{h,cpp}`: type representation, unification and printing
 - `src/typecheck.{h,cpp}`: type inference
 - `src/main.cpp`: the command-line interface
-- `po/tc.pot`, `po/ja.po`: the message template and the Japanese translation
-- `tests/run_tests.sh`: runs `tests/cases/*.stlc`, which must match `*.expected`; `tests/errors/*.stlc`, which must fail; and `tests/ja/*.stlc`, which must match `*.expected` under a Japanese locale
+- `po/tc.pot`: the message template
+- `po/ja.po`, `po/ko.po`, `po/zh_CN.po`: the Japanese, Korean and Simplified Chinese translations
+- `tests/run_tests.sh`: runs `tests/cases/*.stlc`, which must match `*.expected`; `tests/errors/*.stlc`, which must fail; and `tests/{ja,ko,zh_CN}/*.stlc`, which must match `*.expected` under that language's locale

@@ -1,0 +1,93 @@
+# Korean translations for tc.
+# This file is distributed under the same license as the tc package.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: tc\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-08 23:43-1000\n"
+"PO-Revision-Date: 2026-12-09 12:00-1000\n"
+"Last-Translator: \n"
+"Language-Team: Korean\n"
+"Language: ko\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid ""
+"Usage: tc FILE\n"
+"       tc -        (read from stdin)\n"
+"\n"
+"Typechecks a simply typed lambda calculus expression and prints its type.\n"
+"\n"
+"Types:       Bool, Nat, T -> T\n"
+"Expressions: True  False  123  x  (e)  Fn x e  f e\n"
+"             e + e  e - e  e = e  e < e  e > e\n"
+"             If c Then e Else e\n"
+"Comments:    ; to end of line\n"
+msgstr ""
+"사용법: tc 파일\n"
+"        tc -        (표준 입력에서 읽기)\n"
+"\n"
+"단순 타입 람다 계산식의 타입을 검사하고 그 타입을 출력합니다.\n"
+"\n"
+"타입:   Bool, Nat, T -> T\n"
+"식:     True  False  123  x  (e)  Fn x e  f e\n"
+"        e + e  e - e  e = e  e < e  e > e\n"
+"        If c Then e Else e\n"
+"주석:   ; 부터 줄 끝까지\n"
+
+msgid "error"
+msgstr "오류"
+
+msgid "too many arguments"
+msgstr "인수가 너무 많습니다"
+
+#, c-format
+msgid "cannot open '%s'"
+msgstr "'%s' 을(를) 열 수 없습니다"
+
+#, c-format
+msgid "infinite type: cannot unify %s with %s"
+msgstr "무한 타입: %s 와(과) %s 을(를) 단일화할 수 없습니다"
+
+#, c-format
+msgid "type mismatch: expected %s but got %s"
+msgstr "타입 불일치: %s 이(가) 필요하지만 %s 입니다"
+
+#, c-format
+msgid "unbound variable '%s'"
+msgstr "바인딩되지 않은 변수 '%s'"
+
+#, c-format
+msgid "cannot apply a value of type %s as a function"
+msgstr "타입 %s 의 값은 함수로 적용할 수 없습니다"
+
+msgid "internal error: unknown expression kind"
+msgstr "내부 오류: 알 수 없는 식의 종류"
+
+#, c-format
+msgid "cannot determine type: %s (add context that fixes the parameter types)"
+msgstr "타입을 결정할 수 없습니다: %s (매개변수 타입이 정해지도록 문맥을 추가하세요)"
+
+msgid "comparison operators are non-associative; use parentheses"
+msgstr "비교 연산자는 결합성이 없습니다. 괄호를 사용하세요"
+
+msgid "end of input"
+msgstr "입력의 끝"
+
+#, c-format
+msgid "syntax error near %s"
+msgstr "%s 근처에서 구문 오류"
+
+#, c-format
+msgid "invalid identifier '%s' (identifiers must be lowercase)"
+msgstr "잘못된 식별자 '%s' (식별자는 소문자여야 합니다)"
+
+#, c-format
+msgid "unexpected character '%s'"
+msgstr "예기치 않은 문자 '%s'"
+
+msgid "syntax error"
+msgstr "구문 오류"

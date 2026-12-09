@@ -2,8 +2,8 @@
 # Usage: run_tests.sh PATH/TO/tc
 #   tests/cases/NAME.stlc   must print exactly tests/cases/NAME.expected
 #   tests/errors/NAME.stlc  must exit non-zero with a "tc: error:" message
-#   tests/ja/NAME.stlc      run under a Japanese locale; stdout+stderr must
-#                           match tests/ja/NAME.expected exactly
+#   tests/LANG/NAME.stlc    run under LANG's locale (ja, ko, zh_CN); stdout+stderr
+#                           must match tests/LANG/NAME.expected exactly
 set -u
 
 # Messages are localized; pin English for the cases/ and errors/ checks.
@@ -44,16 +44,21 @@ for src in "$DIR"/errors/*.stlc; do
     fi
 done
 
-for src in "$DIR"/ja/*.stlc; do
-    name=$(basename "$src" .stlc)
-    expected=$(cat "$DIR/ja/$name.expected")
-    actual=$(LC_ALL=ja_JP.UTF-8 "$TC" "$src" 2>&1)
-    if [ "$actual" = "$expected" ]; then
-        pass=$((pass + 1))
-    else
-        fail=$((fail + 1))
-        echo "FAIL ja/$name: expected '$expected', got '$actual'"
-    fi
+# Each entry is TESTDIR:LOCALE.
+for pair in ja:ja_JP.UTF-8 ko:ko_KR.UTF-8 zh_CN:zh_CN.UTF-8; do
+    lang=${pair%%:*}
+    locale=${pair#*:}
+    for src in "$DIR/$lang"/*.stlc; do
+        name=$(basename "$src" .stlc)
+        expected=$(cat "$DIR/$lang/$name.expected")
+        actual=$(LC_ALL=$locale "$TC" "$src" 2>&1)
+        if [ "$actual" = "$expected" ]; then
+            pass=$((pass + 1))
+        else
+            fail=$((fail + 1))
+            echo "FAIL $lang/$name: expected '$expected', got '$actual'"
+        fi
+    done
 done
 
 echo "$pass passed, $fail failed"
