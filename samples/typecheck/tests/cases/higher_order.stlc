@@ -1,0 +1,1 @@
+Fn p Fn x If p x Then x Else 0 - x ; p : Nat -> Bool

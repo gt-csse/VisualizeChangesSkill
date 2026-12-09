@@ -1,0 +1,7 @@
+# CMake build tree
+build/
+
+# Editor / OS files
+.vscode/
+.idea/
+.DS_Store

@@ -1,0 +1,4 @@
+; Else associates to the closest If:
+;   If a Then (If b Then 1 Else 2) Else 3
+Fn a Fn b
+  If a Then If b Then 1 Else 2 Else 3

@@ -1,0 +1,4 @@
+; a comment on its own line
+(Fn x      ; the parameter
+   x > 2)  ; comparison
+  5        ; the argument
