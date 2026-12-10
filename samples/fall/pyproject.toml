@@ -1,0 +1,16 @@
+[project]
+name = "fall"
+version = "0.1.0"
+description = "A simple falling-block puzzle game (match three of a color)"
+requires-python = ">=3.11"
+dependencies = ["pygame-ce>=2.5"]
+
+[project.scripts]
+fall = "fall.app:main"
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[build-system]
+requires = ["uv_build>=0.13.7,<0.14.0"]
+build-backend = "uv_build"

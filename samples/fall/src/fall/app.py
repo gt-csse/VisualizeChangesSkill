@@ -1,0 +1,115 @@
+"""pygame (SDL) front end for `fall`."""
+
+from __future__ import annotations
+
+import pygame
+
+from .game import FLASH_TIME, HEIGHT, WIDTH, Game, State
+
+CELL = 32
+MARGIN = 16
+FIELD_W = WIDTH * CELL
+FIELD_H = HEIGHT * CELL
+SCREEN_W = FIELD_W + 2 * MARGIN
+SCREEN_H = FIELD_H + 2 * MARGIN
+FPS = 60
+
+BACKGROUND = (24, 24, 32)
+FIELD_BG = (8, 8, 12)
+GRID_LINE = (32, 32, 44)
+FLASH_COLOR = (255, 255, 255)
+COLORS = [
+    (220, 50, 50),  # red
+    (50, 180, 70),  # green
+    (60, 110, 230),  # blue
+    (235, 200, 40),  # yellow
+    (170, 70, 200),  # purple
+]
+
+KEY_REPEAT_DELAY_MS = 170
+KEY_REPEAT_INTERVAL_MS = 50
+
+
+def draw_block(surface: pygame.Surface, x: int, y: int, color) -> None:
+    rect = pygame.Rect(MARGIN + x * CELL, MARGIN + y * CELL, CELL, CELL)
+    pygame.draw.rect(surface, color, rect.inflate(-2, -2), border_radius=4)
+
+
+def draw(surface: pygame.Surface, game: Game, font: pygame.font.Font) -> None:
+    surface.fill(BACKGROUND)
+    pygame.draw.rect(surface, FIELD_BG, (MARGIN, MARGIN, FIELD_W, FIELD_H))
+    for x in range(1, WIDTH):
+        px = MARGIN + x * CELL
+        pygame.draw.line(surface, GRID_LINE, (px, MARGIN), (px, MARGIN + FIELD_H - 1))
+    for y in range(1, HEIGHT):
+        py = MARGIN + y * CELL
+        pygame.draw.line(surface, GRID_LINE, (MARGIN, py), (MARGIN + FIELD_W - 1, py))
+
+    # Matched blocks blink: three on/off cycles over the flash time.
+    blink_on = int(game.timer / (FLASH_TIME / 6)) % 2 == 0
+    for y in range(HEIGHT):
+        for x in range(WIDTH):
+            c = game.grid[y][x]
+            if c is None:
+                continue
+            if (x, y) in game.flashing:
+                draw_block(surface, x, y, FLASH_COLOR if blink_on else COLORS[c])
+            else:
+                draw_block(surface, x, y, COLORS[c])
+
+    if game.piece is not None:
+        for x, y, c in game.piece.cells():
+            draw_block(surface, x, y, COLORS[c])
+
+    if game.state is State.GAME_OVER:
+        shade = pygame.Surface((FIELD_W, FIELD_H), pygame.SRCALPHA)
+        shade.fill((0, 0, 0, 170))
+        surface.blit(shade, (MARGIN, MARGIN))
+        lines = ["GAME OVER", "R: restart   Esc: quit"]
+        cy = SCREEN_H // 2 - 20
+        for i, text in enumerate(lines):
+            img = font.render(text, True, (255, 255, 255))
+            surface.blit(img, img.get_rect(center=(SCREEN_W // 2, cy + i * 36)))
+
+
+def main() -> None:
+    pygame.init()
+    pygame.display.set_caption("fall")
+    screen = pygame.display.set_mode((SCREEN_W, SCREEN_H))
+    pygame.key.set_repeat(KEY_REPEAT_DELAY_MS, KEY_REPEAT_INTERVAL_MS)
+    font = pygame.font.Font(None, 32)
+    clock = pygame.time.Clock()
+    game = Game()
+    up_held = False  # rotate once per press, not on key repeat
+
+    running = True
+    while running:
+        dt = clock.tick(FPS) / 1000.0
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                running = False
+            elif event.type == pygame.KEYDOWN:
+                if event.key in (pygame.K_ESCAPE, pygame.K_q):
+                    running = False
+                elif event.key == pygame.K_LEFT:
+                    game.move(-1)
+                elif event.key == pygame.K_RIGHT:
+                    game.move(1)
+                elif event.key == pygame.K_UP and not up_held:
+                    up_held = True
+                    game.rotate()
+                elif event.key == pygame.K_r and game.state is State.GAME_OVER:
+                    game.reset()
+            elif event.type == pygame.KEYUP and event.key == pygame.K_UP:
+                up_held = False
+
+        soft_drop = pygame.key.get_pressed()[pygame.K_DOWN]
+        game.update(dt, soft_drop)
+        draw(screen, game, font)
+        pygame.display.flip()
+
+    pygame.quit()
+
+
+if __name__ == "__main__":
+    main()
