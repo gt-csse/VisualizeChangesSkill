@@ -7,6 +7,7 @@ The game is a small state machine driven by `Game.update(dt, soft_drop)`:
 
   FALLING   a piece of three vertically stacked blocks is falling.
             When it cannot move down any more it locks into the field.
+            The player may put it in the hold area once per piece.
   FLASHING  some runs of 3+ same-colored blocks were found; they flash for
             FLASH_TIME seconds, then vanish, the blocks above drop, and the
             field is checked again (chain). When nothing more matches, a new
@@ -110,6 +111,9 @@ class Game:
         self.flashing: set[Cell] = set()
         self.timer = 0.0
         self.chain = 0  # how many vanish steps the current lock has caused
+        self.next_colors = self.random_colors()  # the piece after this one
+        self.held_colors: list[int] | None = None  # the piece in the hold area
+        self.can_hold = True  # False once hold is used, until the piece lands
         self.spawn()
 
     # ----- queries -------------------------------------------------------
@@ -122,14 +126,20 @@ class Game:
 
     # ----- piece lifecycle -----------------------------------------------
 
+    def random_colors(self) -> list[int]:
+        return [self.rng.randrange(NUM_COLORS) for _ in range(PIECE_LEN)]
+
     def spawn(self) -> None:
-        colors = [self.rng.randrange(NUM_COLORS) for _ in range(PIECE_LEN)]
+        """Bring in the waiting next piece and pick a new next piece."""
         self.timer = 0.0
         if not self.piece_fits(SPAWN_X, 0):
+            # The waiting piece stays in the preview: it is the one that
+            # could not get in.
             self.piece = None
             self.state = State.GAME_OVER
             return
-        self.piece = Piece(SPAWN_X, 0, colors)
+        self.piece = Piece(SPAWN_X, 0, self.next_colors)
+        self.next_colors = self.random_colors()
         self.state = State.FALLING
 
     def lock(self) -> None:
@@ -138,6 +148,7 @@ class Game:
             self.grid[y][x] = c
         self.piece = None
         self.chain = 0
+        self.can_hold = True
         self.resolve()
 
     def resolve(self) -> None:
@@ -175,6 +186,23 @@ class Game:
             return
         c = self.piece.colors
         self.piece.colors = [c[-1]] + c[:-1]
+
+    def hold(self) -> bool:
+        """Put the falling piece in the hold area. If a piece was already
+        held, it takes the falling piece's place at the same position;
+        otherwise the next piece spawns at the top. Allowed once per piece:
+        hold is unavailable again until a piece lands."""
+        if self.state is not State.FALLING or self.piece is None or not self.can_hold:
+            return False
+        self.can_hold = False
+        colors = self.piece.colors
+        if self.held_colors is None:
+            self.held_colors = colors
+            self.piece = None
+            self.spawn()
+        else:
+            self.piece.colors, self.held_colors = self.held_colors, colors
+        return True
 
     # ----- time ----------------------------------------------------------
 

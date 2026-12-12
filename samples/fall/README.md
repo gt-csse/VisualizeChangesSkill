@@ -19,12 +19,19 @@ uv run pytest        # run the tests
 | Left / Right | move the piece |
 | Up | rotate the piece's colors (the bottom color moves to the top) |
 | Down (hold) | fall faster |
+| C | hold the piece |
 | R | restart after game over |
 | Esc / Q | quit |
 
 - The field is 9 cells wide and 18 cells tall. Blocks come in 5 colors.
 - Each piece is 3 blocks stacked vertically, with each block's color chosen at random.
   It appears at the top center and falls until it lands on the floor or on a block.
+- The next piece is shown to the right of the field, level with where it will appear.
+- Press C to put the falling piece in the hold area, left of the field.
+  If the hold area was empty, the next piece starts falling from the top;
+  otherwise the held piece swaps in, at the falling piece's position.
+  Hold can be used once per piece: it is unavailable (shown dimmed)
+  until the piece lands and a new one appears.
 - When a piece lands, every run of 3 or more blocks of the same color
   (horizontal, vertical or diagonal) flashes, then vanishes.
   The blocks above fall into the gaps, and the field is checked again.

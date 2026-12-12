@@ -96,6 +96,15 @@ def test_spawn_at_center_top():
     assert len(game.piece.colors) == 3
 
 
+def test_next_piece_comes_in_after_landing():
+    game = make_game()
+    upcoming = list(game.next_colors)
+    assert len(upcoming) == 3
+    drop_to_bottom(game)
+    assert game.piece.colors == upcoming
+    assert len(game.next_colors) == 3
+
+
 def test_move_stops_at_walls_and_blocks():
     game = make_game()
     for _ in range(WIDTH):
@@ -206,10 +215,64 @@ def test_game_over_when_spawn_is_blocked():
     game.step_down()  # can't move: locks at rows 0-2
     assert game.state is State.GAME_OVER
     assert game.piece is None
+    blocked = list(game.next_colors)
     game.move(1)
     game.rotate()
     game.update(10.0)
     assert game.state is State.GAME_OVER
+    assert game.next_colors == blocked  # preview shows the piece that didn't fit
     game.reset()
     assert game.state is State.FALLING
     assert all(c is None for row in game.grid for c in row)
+
+
+# ----- hold ---------------------------------------------------------------
+
+
+def test_hold_with_empty_hold_area_spawns_next_piece():
+    game = make_game()
+    game.piece.colors = [0, 1, 2]
+    upcoming = list(game.next_colors)
+    game.update(FALL_INTERVAL * 3 + 0.001)
+    assert game.hold()
+    assert game.held_colors == [0, 1, 2]
+    assert game.piece.colors == upcoming
+    assert (game.piece.x, game.piece.y) == (SPAWN_X, 0)
+    assert len(game.next_colors) == 3
+
+
+def test_hold_swaps_with_held_piece_in_place():
+    game = make_game()
+    game.held_colors = [3, 3, 4]
+    game.piece.colors = [0, 1, 2]
+    upcoming = list(game.next_colors)
+    game.move(-1)
+    game.update(FALL_INTERVAL * 4 + 0.001)
+    pos = (game.piece.x, game.piece.y)
+    assert game.hold()
+    assert game.piece.colors == [3, 3, 4]
+    assert (game.piece.x, game.piece.y) == pos
+    assert game.held_colors == [0, 1, 2]
+    assert game.next_colors == upcoming
+
+
+def test_hold_only_once_until_piece_lands():
+    game = make_game()
+    assert game.hold()
+    held = list(game.held_colors)
+    colors = list(game.piece.colors)
+    assert not game.hold()
+    assert game.held_colors == held
+    assert game.piece.colors == colors
+    drop_to_bottom(game)
+    assert game.can_hold
+    assert game.hold()
+    assert game.piece.colors == held
+
+
+def test_hold_is_cleared_on_reset():
+    game = make_game()
+    game.hold()
+    game.reset()
+    assert game.held_colors is None
+    assert game.can_hold
