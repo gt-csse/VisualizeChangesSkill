@@ -3,6 +3,7 @@
 #include <map>
 
 #include "error.h"
+#include "i18n.h"
 
 TypePtr boolType() {
     static TypePtr t = std::make_shared<Type>(Type{TypeKind::Bool, nullptr, nullptr, 0, nullptr});
@@ -41,8 +42,9 @@ void unify(TypePtr a, TypePtr b, int line, int col) {
     if (a == b) return;
     if (a->kind == TypeKind::Var) {
         if (occurs(a, b))
-            throw TcError("infinite type: cannot unify " + typeToString(a) +
-                          " with " + typeToString(b), line, col);
+            throw TcError(fmt(_("infinite type: cannot unify %s with %s"),
+                              typeToString(a).c_str(), typeToString(b).c_str()),
+                          line, col);
         a->instance = b;
         return;
     }
@@ -56,8 +58,9 @@ void unify(TypePtr a, TypePtr b, int line, int col) {
         return;
     }
     if (a->kind == b->kind) return;  // Bool/Bool or Nat/Nat
-    throw TcError("type mismatch: expected " + typeToString(b) +
-                  " but got " + typeToString(a), line, col);
+    throw TcError(fmt(_("type mismatch: expected %s but got %s"),
+                      typeToString(b).c_str(), typeToString(a).c_str()),
+                  line, col);
 }
 
 bool hasFreeVars(TypePtr t) {

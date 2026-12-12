@@ -1,0 +1,85 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the tc package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: tc\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-08 23:43-1000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=CHARSET\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid ""
+"Usage: tc FILE\n"
+"       tc -        (read from stdin)\n"
+"\n"
+"Typechecks a simply typed lambda calculus expression and prints its type.\n"
+"\n"
+"Types:       Bool, Nat, T -> T\n"
+"Expressions: True  False  123  x  (e)  Fn x e  f e\n"
+"             e + e  e - e  e = e  e < e  e > e\n"
+"             If c Then e Else e\n"
+"Comments:    ; to end of line\n"
+msgstr ""
+
+msgid "error"
+msgstr ""
+
+msgid "too many arguments"
+msgstr ""
+
+#, c-format
+msgid "cannot open '%s'"
+msgstr ""
+
+#, c-format
+msgid "infinite type: cannot unify %s with %s"
+msgstr ""
+
+#, c-format
+msgid "type mismatch: expected %s but got %s"
+msgstr ""
+
+#, c-format
+msgid "unbound variable '%s'"
+msgstr ""
+
+#, c-format
+msgid "cannot apply a value of type %s as a function"
+msgstr ""
+
+msgid "internal error: unknown expression kind"
+msgstr ""
+
+#, c-format
+msgid "cannot determine type: %s (add context that fixes the parameter types)"
+msgstr ""
+
+msgid "comparison operators are non-associative; use parentheses"
+msgstr ""
+
+msgid "end of input"
+msgstr ""
+
+#, c-format
+msgid "syntax error near %s"
+msgstr ""
+
+#, c-format
+msgid "invalid identifier '%s' (identifiers must be lowercase)"
+msgstr ""
+
+#, c-format
+msgid "unexpected character '%s'"
+msgstr ""
+
+msgid "syntax error"
+msgstr ""

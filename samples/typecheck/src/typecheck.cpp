@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "error.h"
+#include "i18n.h"
 
 namespace {
 
@@ -21,7 +22,7 @@ TypePtr infer(const Expr& e, Env& env) {
         case ExprKind::Var:
             for (auto it = env.rbegin(); it != env.rend(); ++it)
                 if (it->first == e.text) return it->second;
-            throw TcError("unbound variable '" + e.text + "'", e.line, e.col);
+            throw TcError(fmt(_("unbound variable '%s'"), e.text.c_str()), e.line, e.col);
         case ExprKind::Fn: {
             TypePtr param = freshVar();
             env.emplace_back(e.text, param);
@@ -35,8 +36,9 @@ TypePtr infer(const Expr& e, Env& env) {
             TypePtr result = freshVar();
             TypePtr fnPruned = prune(fn);
             if (fnPruned->kind != TypeKind::Var && fnPruned->kind != TypeKind::Arrow)
-                throw TcError("cannot apply a value of type " + typeToString(fn) +
-                              " as a function", e.a->line, e.a->col);
+                throw TcError(fmt(_("cannot apply a value of type %s as a function"),
+                                  typeToString(fn).c_str()),
+                              e.a->line, e.a->col);
             // Actual (argument) on the left, expected (function) on the right,
             // so mismatch messages read "expected <param> but got <arg>".
             unify(arrowType(arg, result), fn, e.b->line, e.b->col);
@@ -58,7 +60,7 @@ TypePtr infer(const Expr& e, Env& env) {
             return t;
         }
     }
-    throw TcError("internal error: unknown expression kind");
+    throw TcError(_("internal error: unknown expression kind"));
 }
 
 }  // namespace
@@ -67,7 +69,7 @@ TypePtr typecheck(const Expr& e) {
     Env env;
     TypePtr t = infer(e, env);
     if (hasFreeVars(t))
-        throw TcError("cannot determine type: " + typeToString(t) +
-                      " (add context that fixes the parameter types)");
+        throw TcError(fmt(_("cannot determine type: %s (add context that fixes the parameter types)"),
+                          typeToString(t).c_str()));
     return prune(t);
 }
