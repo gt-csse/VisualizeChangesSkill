@@ -49,7 +49,8 @@ request that changes this sample (`.github/workflows/memopad.yml` at the repo ro
 | Page | URL | What it does |
 |---|---|---|
 | Memo list | `/` | Lists memos (title = first heading, or first line) and a "New memo" button |
-| Show memo | `/memos/:id` | Renders the markdown; Edit / Delete (with confirmation) buttons |
+| Show memo | `/memos/:id` | Renders the markdown; Edit / History / Delete (with confirmation) buttons |
+| Memo history | `/memos/:id/history` | Lists every change, newest first; click an entry to expand its diff (opening one folds the others) |
 | Edit memo | `/memos/:id/edit`, `/memos/new` | Textarea with Commit / Cancel. Committing blank text saves nothing and returns to the list |
 
 ## Project structure
@@ -63,9 +64,11 @@ src/
   main.jsx        Router setup
   api.js          fetch wrappers for the REST API
   title.js        Memo title extraction and timestamp formatting
-  pages/          MemoList, MemoShow, MemoEdit
+  pages/          MemoList, MemoShow, MemoEdit, MemoHistory
 test/             Vitest unit and API tests
 ```
 
-Memos are stored in `server/memos.db`, which is created automatically on first run.
+Memos are stored in `server/memos.db`. Each create or change also adds a row to the
+`editlog` table holding a unified diff and its timestamp (saving unchanged text adds nothing,
+and deleting a memo deletes its history). The database file is created automatically on first run.
 Delete that file to start over.

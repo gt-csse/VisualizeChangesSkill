@@ -1,6 +1,6 @@
 import express from 'express';
 import { fileURLToPath } from 'node:url';
-import { listMemos, getMemo, createMemo, updateMemo, deleteMemo } from './db.js';
+import { listMemos, getMemo, createMemo, updateMemo, deleteMemo, listEditlog } from './db.js';
 
 // The Express app, exported without listening so tests can use it directly
 export const app = express();
@@ -14,6 +14,11 @@ app.get('/api/memos/:id', (req, res) => {
   const memo = getMemo(req.params.id);
   if (!memo) return res.status(404).json({ error: 'Not found' });
   res.json(memo);
+});
+
+app.get('/api/memos/:id/history', (req, res) => {
+  if (!getMemo(req.params.id)) return res.status(404).json({ error: 'Not found' });
+  res.json(listEditlog(req.params.id));
 });
 
 app.post('/api/memos', (req, res) => {
