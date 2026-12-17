@@ -1,0 +1,11 @@
+{
+  "name": "visualize-changes",
+  "version": "0.2.0",
+  "description": "Before/after videos and diagrams of a branch's changes for pull request descriptions.",
+  "author": {
+    "name": "Center for Scientific Software Engineering at Georgia Tech"
+  },
+  "repository": "https://github.com/gt-csse/VisualizeChangesSkill",
+  "license": "MIT",
+  "skills": ["./"]
+}
