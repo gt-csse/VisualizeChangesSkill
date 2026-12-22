@@ -43,7 +43,7 @@ jobs:
       # languages and frameworks (like `codacy-analysis init --auto`).
       # To use a committed .codacy/codacy.config.json instead, set config-source: local.
       - name: Run Codacy Analysis CLI
-        uses: codacy/analysis-cli-action@v1
+        uses: codacy/analysis-cli-action@5232ed30dc14ee9c2ebce29ebf47b60836b878a8 # v1.0.0
         with:
           config-source: discover
           format: sarif
