@@ -9,7 +9,7 @@
 # the action's usage and parameters, see
 # https://github.com/codacy/analysis-cli-action.
 # For more information on Codacy Analysis CLI in general, see
-# https://docs.codacy.com/codacy-analysis-cli/.
+#  https://docs.codacy.com/codacy-analysis-cli/.
 
 name: Codacy Security Scan
 
